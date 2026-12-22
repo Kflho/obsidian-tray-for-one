@@ -3,7 +3,8 @@
 Run from the project root:
     python src/scripts/build_icons.py
 
-Requires cairosvg.
+Requires cairosvg. PNG outputs are ignored by git; only the SVG source and
+`src/generated/icon_data.ts` are tracked.
 """
 
 from __future__ import annotations

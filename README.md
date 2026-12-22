@@ -54,7 +54,7 @@ cd src
 npm install --include=dev
 npm run build      # TypeScript 类型检查 + esbuild 生产构建 → bin/exports/
 npm run lint       # eslint-plugin-obsidianmd
-npm run icons      # 从 src/assets/tray-for-one-32.png 重新生成内嵌图标
+npm run icons      # 需要先运行 python src/scripts/build_icons.py 生成 src/assets/tray-for-one-*.png
 ```
 
 - 单元测试位于独立的私有测试仓，测试仓通过目录联接引用本仓库的 `src/` 与 `src/node_modules/`，在其中运行 `npm test`。

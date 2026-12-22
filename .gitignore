@@ -12,10 +12,13 @@ data.json
 deploy.local.json
 
 # 临时产物与开发草稿
-dev/temp/
+dev/
 temp/
 logs/
 *.log
+
+# 由 SVG 生成的位图与测试产物
+src/assets/*.png
 
 # 本机配置 / 密钥
 local.json

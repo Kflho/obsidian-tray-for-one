@@ -15,7 +15,7 @@ Obsidian 桌面端插件 `tray-for-one`：多个库共用一个托盘图标，�
 - npm 工程根是 `src/`，命令都在 `src/` 下执行；本机 npm 配置省略 dev 依赖，安装时使用 `npm install --include=dev`。
 - `npm run build`：`tsc -noEmit` 后由 esbuild 打包到 `bin/exports/main.js`，同时复制 `manifest.json` 与 `src/styles.css`。
 - `npm run lint`：`eslint-plugin-obsidianmd` recommended，0 error 才算通过；`prefer-setting-definitions` 因兼容 `minAppVersion: 1.5.0` 的命令式设置页而关闭。
-- `npm run icons`：读取 `src/assets/tray-for-one-32.png` 生成 `src/generated/icon_data.ts`。修改 SVG 后先运行 `python src/scripts/build_icons.py` 重生成 PNG 与预览，再运行 `npm run icons`。
+- `npm run icons`：读取 `src/assets/tray-for-one-32.png` 生成 `src/generated/icon_data.ts`。修改 SVG 后先运行 `python src/scripts/build_icons.py` 重生成 PNG（需要 cairosvg），再运行 `npm run icons`；PNG 与预览是生成物，不提交到 Git。
 - `npm run deploy`：由 `OBSIDIAN_PLUGIN_DIR` 或仓库根 `deploy.local.json` 指定部署目录；目录不存在时跳过，构建仍成功。
 - 测试位于独立私有测试仓，测试仓通过目录联接引用本仓 `src/` 与 `src/node_modules/`，在该测试仓运行 `npm test`。
 
