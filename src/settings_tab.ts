@@ -123,7 +123,7 @@ export class TrayForOneSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl)
 			.setName("关闭窗口时隐藏到托盘")
-			.setDesc("开启后点击本库窗口的关闭按钮只隐藏窗口，不退出应用。")
+			.setDesc("开启后点击本库窗口的关闭按钮只隐藏窗口，不退出应用；默认开启。")
 			.addToggle((toggle) =>
 				toggle.setValue(vault.closeToTray).onChange(async (value) => {
 					await this.plugin.update_vault_settings({ closeToTray: value });

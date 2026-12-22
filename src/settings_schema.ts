@@ -14,7 +14,7 @@ export const DEFAULT_SHARED_SETTINGS: SharedSettings = {
 };
 
 export const DEFAULT_VAULT_SETTINGS: VaultSettings = {
-	closeToTray: false,
+	closeToTray: true,
 	hideTaskbarIcon: false,
 };
 

@@ -1,7 +1,7 @@
 {
 	"id": "tray-for-one",
 	"name": "Tray for One",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"minAppVersion": "1.5.0",
 	"description": "Keep one system tray icon across multiple vaults, with ordered vault switching and show or hide hotkeys.",
 	"author": "KahoTAT",
