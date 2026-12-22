@@ -8,6 +8,8 @@ export interface TrayControllerOptions {
 	on_show_all: () => void;
 	on_hide_all: () => void;
 	on_activate: (window_id: number) => void;
+	on_quit_vault: (window_id: number) => void;
+	on_relaunch: () => void;
 	on_quit: () => void;
 	on_error: (message: string) => void;
 }
@@ -28,16 +30,25 @@ export class TrayController {
 	private to_electron_item(item: TrayMenuItemModel): ElectronMenuItemConstructorOptions {
 		if (item.type === "separator") return { type: "separator" };
 		const option: ElectronMenuItemConstructorOptions = { label: item.label, enabled: true };
+		if (item.submenu !== undefined) {
+			option.submenu = item.submenu.map((child) => this.to_electron_item(child));
+			return option;
+		}
 		if (item.checked !== undefined) {
 			option.type = "checkbox";
 			option.checked = item.checked;
 		}
 		if (item.action === "show_all") option.click = () => this.options.on_show_all();
 		if (item.action === "hide_all") option.click = () => this.options.on_hide_all();
+		if (item.action === "relaunch") option.click = () => this.options.on_relaunch();
 		if (item.action === "quit") option.click = () => this.options.on_quit();
 		if (item.action === "activate" && item.targetWindowId !== undefined) {
 			const target_id = item.targetWindowId;
 			option.click = () => this.options.on_activate(target_id);
+		}
+		if (item.action === "quit_vault" && item.targetWindowId !== undefined) {
+			const target_id = item.targetWindowId;
+			option.click = () => this.options.on_quit_vault(target_id);
 		}
 		return option;
 	}

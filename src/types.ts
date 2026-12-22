@@ -32,6 +32,25 @@ export interface PeerState {
 	hiddenAt: number | null;
 	focusedAt: number;
 	connectedAt: number;
+	leftCollapsed?: boolean;
+	rightCollapsed?: boolean;
+}
+
+export interface WorkspaceState {
+	leftCollapsed: boolean;
+	rightCollapsed: boolean;
+}
+
+export interface WindowBounds {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+export interface SwitchLayoutState extends WorkspaceState {
+	bounds: WindowBounds | null;
+	maximized: boolean;
 }
 
 export type BusPayload =
@@ -39,6 +58,9 @@ export type BusPayload =
 	| { type: "presence"; state: PeerState }
 	| { type: "activate" }
 	| { type: "hide"; hiddenAt: number }
+	| { type: "close_vault" }
+	| { type: "request_close" }
+	| { type: "switch_in"; layout: SwitchLayoutState }
 	| { type: "settings"; settings: SharedSettings }
 	| { type: "bye" }
 	| { type: "reconcile" };

@@ -1,7 +1,7 @@
 import { pick_checked_peer } from "./visibility";
 import type { PeerState } from "./types";
 
-export type TrayMenuAction = "show_all" | "hide_all" | "activate" | "quit";
+export type TrayMenuAction = "show_all" | "hide_all" | "activate" | "quit_vault" | "relaunch" | "quit";
 
 export interface TrayMenuItemModel {
 	label?: string;
@@ -9,6 +9,7 @@ export interface TrayMenuItemModel {
 	action?: TrayMenuAction;
 	checked?: boolean;
 	targetWindowId?: number;
+	submenu?: TrayMenuItemModel[];
 }
 
 function parent_directory_name(vault_path: string): string {
@@ -45,20 +46,38 @@ export function sort_peers_for_menu(peers: PeerState[]): PeerState[] {
 export function build_tray_menu_model(peers: PeerState[]): TrayMenuItemModel[] {
 	const checked = pick_checked_peer(peers);
 	const labels = vault_labels(peers);
+	const ordered = sort_peers_for_menu(peers);
 	const items: TrayMenuItemModel[] = [
 		{ label: "显示全部窗口", action: "show_all" },
 		{ label: "隐藏全部窗口", action: "hide_all" },
-		{ type: "separator" },
 	];
-	for (const peer of sort_peers_for_menu(peers)) {
-		items.push({
-			label: labels.get(peer.windowId) ?? peer.vaultName,
-			action: "activate",
-			targetWindowId: peer.windowId,
-			checked: checked !== null && checked.windowId === peer.windowId,
-		});
+	if (ordered.length > 0) {
+		items.push({ type: "separator" });
+		for (const peer of ordered) {
+			items.push({
+				label: labels.get(peer.windowId) ?? peer.vaultName,
+				action: "activate",
+				targetWindowId: peer.windowId,
+				checked: checked !== null && checked.windowId === peer.windowId,
+			});
+		}
+		items.push(
+			{ type: "separator" },
+			{
+				label: "退出单个库",
+				submenu: ordered.map((peer) => ({
+					label: labels.get(peer.windowId) ?? peer.vaultName,
+					action: "quit_vault",
+					targetWindowId: peer.windowId,
+				})),
+			},
+		);
 	}
-	items.push({ type: "separator" }, { label: "退出 Obsidian", action: "quit" });
+	items.push(
+		{ type: "separator" },
+		{ label: "重新启动 Obsidian", action: "relaunch" },
+		{ label: "退出 Obsidian", action: "quit" },
+	);
 	return items;
 }
 

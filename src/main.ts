@@ -6,7 +6,7 @@ import { PeerBus } from "./peer_bus";
 import { DEFAULT_SHARED_SETTINGS, DEFAULT_VAULT_SETTINGS, sanitize_vault_settings } from "./settings_schema";
 import { load_shared_settings } from "./settings_store";
 import { TrayForOneSettingTab } from "./settings_tab";
-import type { OpenVaultOption, SharedSettings, VaultSettings } from "./types";
+import type { OpenVaultOption, SharedSettings, VaultSettings, WorkspaceState } from "./types";
 import { WindowManager } from "./window_manager";
 
 interface ReloadCommand {
@@ -64,13 +64,51 @@ export default class TrayForOnePlugin extends Plugin {
 			notify: (message) => {
 				new Notice(message);
 			},
+			get_workspace_state: () => this.read_workspace_state(),
+			apply_workspace_state: (state) => this.apply_workspace_state(state),
 		});
 		this.window_manager = window_manager;
 		this.coordinator = coordinator;
+		const sync_workspace_state = (): void => {
+			this.coordinator?.update_workspace_state(this.read_workspace_state());
+		};
+		this.registerEvent(this.app.workspace.on("layout-change", sync_workspace_state));
+		this.registerEvent(this.app.workspace.on("resize", sync_workspace_state));
+		this.app.workspace.onLayoutReady(sync_workspace_state);
 		this.patch_reload_command();
 		this.addSettingTab(new TrayForOneSettingTab(this.app, this));
 		coordinator.apply_vault_settings(this.vault_settings);
 		coordinator.start();
+	}
+
+	private read_workspace_state(): WorkspaceState {
+		try {
+			const left = this.app.workspace.leftSplit;
+			const right = this.app.workspace.rightSplit;
+			return {
+				leftCollapsed: left?.collapsed === true,
+				rightCollapsed: right?.collapsed === true,
+			};
+		} catch {
+			return { leftCollapsed: false, rightCollapsed: false };
+		}
+	}
+
+	private apply_workspace_state(state: WorkspaceState): void {
+		try {
+			const left = this.app.workspace.leftSplit;
+			const right = this.app.workspace.rightSplit;
+			if (left) {
+				if (state.leftCollapsed) left.collapse();
+				else left.expand();
+			}
+			if (right) {
+				if (state.rightCollapsed) right.collapse();
+				else right.expand();
+			}
+		} catch {
+			// Sidebar collapse control is unavailable in a restricted runtime.
+		}
 	}
 
 	/**

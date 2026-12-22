@@ -19,7 +19,7 @@ export function configured_open_targets(
 	return targets;
 }
 
-function focused_peer(open_peers: PeerState[]): PeerState | null {
+export function focused_peer(open_peers: PeerState[]): PeerState | null {
 	let focused: PeerState | null = null;
 	for (const peer of open_peers) {
 		if (!peer.focused) continue;

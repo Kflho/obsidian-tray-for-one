@@ -1,5 +1,5 @@
 import type { ElectronBrowserWindow, ElectronEventHandler, ElectronEvent, ElectronRemote } from "./electron_api";
-import type { PeerState } from "./types";
+import type { PeerState, WindowBounds } from "./types";
 
 export interface WindowManagerOptions {
 	remote: ElectronRemote;
@@ -32,6 +32,8 @@ export class WindowManager {
 	private hide_taskbar = false;
 	private pending_hidden_at: number | null = null;
 	private before_quit = false;
+	private close_requested = false;
+	private close_request_reset_timer: number | null = null;
 	private disposed = false;
 	/** 本次卸载是不是「重新加载 Obsidian」触发的（由重载命令标记） */
 	private reload_requested = false;
@@ -69,7 +71,7 @@ export class WindowManager {
 	};
 
 	private readonly on_before_unload = (event: BeforeUnloadEvent): void => {
-		if (this.before_quit || !this.close_to_tray || this.disposed) return;
+		if (this.before_quit || this.close_requested || !this.close_to_tray || this.disposed) return;
 		if (this.reload_requested) {
 			this.clear_reload_requested();
 			return;
@@ -82,7 +84,7 @@ export class WindowManager {
 
 	/** 主进程 close 事件的 preventDefault 经 @electron/remote 传不回主进程，保留作信号与兜底 */
 	private readonly on_window_close = (event: unknown): void => {
-		if (this.before_quit || !this.close_to_tray || this.disposed) return;
+		if (this.before_quit || this.close_requested || !this.close_to_tray || this.disposed) return;
 		if (this.reload_requested) return;
 		try {
 			(event as ElectronEvent).preventDefault();
@@ -155,6 +157,9 @@ export class WindowManager {
 	dispose(): void {
 		if (this.disposed) return;
 		this.disposed = true;
+		if (this.close_request_reset_timer !== null) window.clearTimeout(this.close_request_reset_timer);
+		this.close_request_reset_timer = null;
+		this.close_requested = false;
 		for (const cleanup of this.dom_cleanup) cleanup();
 		this.dom_cleanup = [];
 		this.clear_reload_requested();
@@ -243,6 +248,45 @@ export class WindowManager {
 			hiddenAt: assigned,
 		});
 		this.pending_hidden_at = null;
+	}
+
+	/** 切换库时应用来源窗口的位置、大小与最大化状态。 */
+	apply_window_layout(bounds: WindowBounds | null, maximized: boolean): void {
+		if (this.disposed || bounds === null) return;
+		try {
+			this.window.unmaximize();
+			this.window.setBounds(bounds);
+			if (maximized) this.window.maximize();
+		} catch {
+			// Window bounds are unavailable in a mocked or restricted runtime.
+		}
+	}
+
+	/** 按窗口关闭按钮的路径关闭当前库：开启关闭到托盘时隐藏，关闭时真正关闭。 */
+	request_close_current(): void {
+		if (this.disposed) return;
+		try {
+			this.window.close();
+		} catch {
+			// The window may already be destroyed.
+		}
+	}
+
+	/** 强制关闭当前库窗口，不受「关闭窗口时隐藏到托盘」拦截；用于退出单个库。 */
+	close_current(): void {
+		if (this.disposed) return;
+		this.close_requested = true;
+		if (this.close_request_reset_timer !== null) window.clearTimeout(this.close_request_reset_timer);
+		try {
+			this.window.close();
+		} catch {
+			this.close_requested = false;
+			return;
+		}
+		this.close_request_reset_timer = window.setTimeout(() => {
+			this.close_request_reset_timer = null;
+			this.close_requested = false;
+		}, 1500);
 	}
 
 	show_current(): void {

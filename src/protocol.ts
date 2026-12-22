@@ -1,5 +1,5 @@
 import { sanitize_shared_settings } from "./settings_schema";
-import type { BusMessage, BusPayload, PeerState } from "./types";
+import type { BusMessage, BusPayload, PeerState, SwitchLayoutState } from "./types";
 import { PROTOCOL_VERSION } from "./types";
 
 function is_record(value: unknown): value is Record<string, unknown> {
@@ -26,7 +26,27 @@ export function is_peer_state(value: unknown): value is PeerState {
 		typeof value.focused === "boolean" &&
 		is_nullable_number(value.hiddenAt) &&
 		is_finite_number(value.focusedAt) &&
-		is_finite_number(value.connectedAt)
+		is_finite_number(value.connectedAt) &&
+		(value.leftCollapsed === undefined || typeof value.leftCollapsed === "boolean") &&
+		(value.rightCollapsed === undefined || typeof value.rightCollapsed === "boolean")
+	);
+}
+
+function is_switch_layout(value: unknown): value is SwitchLayoutState {
+	if (!is_record(value)) return false;
+	const bounds = value.bounds;
+	const bounds_ok =
+		bounds === null ||
+		(is_record(bounds) &&
+			is_finite_number(bounds.x) &&
+			is_finite_number(bounds.y) &&
+			is_finite_number(bounds.width) &&
+			is_finite_number(bounds.height));
+	return (
+		bounds_ok &&
+		typeof value.maximized === "boolean" &&
+		typeof value.leftCollapsed === "boolean" &&
+		typeof value.rightCollapsed === "boolean"
 	);
 }
 
@@ -47,6 +67,13 @@ export function parse_bus_message(raw: unknown): BusMessage | null {
 		case "hide":
 			if (!is_finite_number(raw.hiddenAt)) return null;
 			return { protocol: PROTOCOL_VERSION, senderId: sender_id, type: "hide", hiddenAt: raw.hiddenAt };
+		case "close_vault":
+			return { protocol: PROTOCOL_VERSION, senderId: sender_id, type: "close_vault" };
+		case "request_close":
+			return { protocol: PROTOCOL_VERSION, senderId: sender_id, type: "request_close" };
+		case "switch_in":
+			if (!is_switch_layout(raw.layout)) return null;
+			return { protocol: PROTOCOL_VERSION, senderId: sender_id, type: "switch_in", layout: raw.layout };
 		case "settings":
 			return {
 				protocol: PROTOCOL_VERSION,

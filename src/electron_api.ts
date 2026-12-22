@@ -13,8 +13,17 @@ export interface ElectronWebContents {
 export interface ElectronApp {
 	getPath(name: string): string;
 	quit(): void;
+	relaunch(): void;
+	exit(exit_code?: number): void;
 	on(event: string, listener: ElectronEventHandler): unknown;
 	removeListener(event: string, listener: ElectronEventHandler): unknown;
+}
+
+export interface ElectronRectangle {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
 }
 
 export interface ElectronBrowserWindow {
@@ -24,11 +33,15 @@ export interface ElectronBrowserWindow {
 	isMinimized(): boolean;
 	isFocused(): boolean;
 	isMaximized(): boolean;
+	getBounds(): ElectronRectangle;
+	getNormalBounds?(): ElectronRectangle;
+	setBounds(bounds: ElectronRectangle): void;
 	show(): void;
 	hide(): void;
 	focus(): void;
 	restore(): void;
 	maximize(): void;
+	unmaximize(): void;
 	close(): void;
 	setSkipTaskbar(flag: boolean): void;
 	on(event: string, listener: ElectronEventHandler): unknown;
@@ -57,6 +70,7 @@ export interface ElectronMenuItemConstructorOptions {
 	checked?: boolean;
 	enabled?: boolean;
 	click?: () => void;
+	submenu?: ElectronMenuItemConstructorOptions[];
 }
 
 export interface ElectronGlobalShortcut {

@@ -1,6 +1,6 @@
 {
 	"name": "tray-for-one",
-	"version": "0.1.2",
+	"version": "0.1.3",
 	"description": "Keep one system tray icon across multiple Obsidian vaults with ordered switching and show or hide hotkeys.",
 	"main": "main.js",
 	"author": "KahoTAT",

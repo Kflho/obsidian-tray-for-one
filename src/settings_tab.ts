@@ -21,6 +21,45 @@ export class TrayForOneSettingTab extends PluginSettingTab {
 		new Setting(containerEl).setName("所有库").setHeading();
 
 		new Setting(containerEl)
+			.setName("切换库顺序")
+			.setDesc("切换快捷键只在已加入的切换库之间按顺序轮换；切换时关闭当前库窗口并沿用窗口大小与左右侧栏折叠状态。");
+		this.switch_list_el = containerEl.createDiv({ cls: "tray-for-one-switch-list" });
+		this.render_switch_list();
+
+		new Setting(containerEl)
+			.setName("切换范围")
+			.setDesc("选择只在已打开的库中切换，或在切换库列表的全部库中切换；未打开的库会在切换时打开。")
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOption("open", "仅在已打开的库中切换")
+					.addOption("all", "在设置记录的所有库中切换")
+					.setValue(shared.switchOnlyOpen ? "open" : "all")
+					.onChange((value) => {
+						this.plugin.update_shared_settings({ switchOnlyOpen: value === "open" });
+					}),
+			);
+
+		new Setting(containerEl)
+			.setName("切换到下一个库快捷键")
+			.setDesc("Electron 快捷键格式，例如 CommandOrControl+Shift+Tab；留空停用，被其他程序占用时提示注册失败。")
+			.addText((text) =>
+				text
+					.setPlaceholder("CommandOrControl+Shift+Tab")
+					.setValue(shared.switchHotkey)
+					.onChange((value) => this.queue_shared_settings({ switchHotkey: value })),
+			);
+
+		new Setting(containerEl)
+			.setName("显示或隐藏快捷键")
+			.setDesc("Electron 快捷键格式，例如 CommandOrControl+Shift+Space；有可见窗口时隐藏全部可见窗口，全部隐藏时显示全部窗口；留空停用。")
+			.addText((text) =>
+				text
+					.setPlaceholder("CommandOrControl+Shift+Space")
+					.setValue(shared.toggleHotkey)
+					.onChange((value) => this.queue_shared_settings({ toggleHotkey: value })),
+			);
+
+		new Setting(containerEl)
 			.setName("启用托盘图标")
 			.setDesc("关闭后不创建托盘图标，全局快捷键仍然有效。")
 			.addToggle((toggle) =>
@@ -78,46 +117,6 @@ export class TrayForOneSettingTab extends PluginSettingTab {
 					.setValue(shared.trayIconTooltip)
 					.onChange((value) => this.queue_shared_settings({ trayIconTooltip: value })),
 			);
-
-		new Setting(containerEl)
-			.setName("显示或隐藏快捷键")
-			.setDesc("Electron 快捷键格式，例如 CommandOrControl+Shift+Space；留空停用。")
-			.addText((text) =>
-				text
-					.setPlaceholder("CommandOrControl+Shift+Space")
-					.setValue(shared.toggleHotkey)
-					.onChange((value) => this.queue_shared_settings({ toggleHotkey: value })),
-			);
-
-		new Setting(containerEl)
-			.setName("切换到下一个库快捷键")
-			.setDesc("Electron 快捷键格式，例如 CommandOrControl+Shift+Tab；留空停用。")
-			.addText((text) =>
-				text
-					.setPlaceholder("CommandOrControl+Shift+Tab")
-					.setValue(shared.switchHotkey)
-					.onChange((value) => this.queue_shared_settings({ switchHotkey: value })),
-			);
-
-		new Setting(containerEl)
-			.setName("切换范围")
-			.setDesc("选择只在已打开的库中切换，或在切换库列表的全部库中切换；未打开的库会在切换时打开。")
-			.addDropdown((dropdown) =>
-				dropdown
-					.addOption("open", "仅在已打开的库中切换")
-					.addOption("all", "在设置记录的所有库中切换")
-					.setValue(shared.switchOnlyOpen ? "open" : "all")
-					.onChange((value) => {
-						this.plugin.update_shared_settings({ switchOnlyOpen: value === "open" });
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName("切换库顺序")
-			.setDesc("切换快捷键只在已加入的切换库之间按顺序轮换；未加入的库不参与切换。");
-
-		this.switch_list_el = containerEl.createDiv();
-		this.render_switch_list();
 
 		new Setting(containerEl).setName("当前库").setHeading();
 
