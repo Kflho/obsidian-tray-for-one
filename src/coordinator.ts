@@ -50,6 +50,14 @@ export class Coordinator {
 	private readonly registered_hotkeys = new Set<string>();
 	private readonly tray: TrayController;
 
+	/**
+	 * 页面重载（命令面板的「重新加载 Obsidian」走 window.location.reload）不会调用插件 onunload，
+	 * 但会派发 pagehide：在这里主动释放 leader 托盘与快捷键，避免旧托盘留在主进程里、重载后又建一个。
+	 */
+	private readonly handle_pagehide = (): void => {
+		this.dispose();
+	};
+
 	constructor(options: CoordinatorOptions) {
 		this.remote = options.remote;
 		this.ipc = options.ipc;
@@ -75,6 +83,7 @@ export class Coordinator {
 	start(): void {
 		this.bus.start();
 		this.window_manager.start();
+		window.addEventListener?.("pagehide", this.handle_pagehide);
 		this.bus.broadcast_state("hello", this.window_manager.get_state());
 		this.settle_timer = window.setTimeout(() => {
 			this.settle_timer = null;
@@ -89,6 +98,7 @@ export class Coordinator {
 	dispose(): void {
 		if (this.disposed) return;
 		this.disposed = true;
+		window.removeEventListener?.("pagehide", this.handle_pagehide);
 		if (this.settle_timer !== null) window.clearTimeout(this.settle_timer);
 		if (this.reconcile_timer !== null) window.clearTimeout(this.reconcile_timer);
 		if (this.reconcile_interval !== null) window.clearInterval(this.reconcile_interval);

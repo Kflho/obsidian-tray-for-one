@@ -33,24 +33,57 @@ export class WindowManager {
 	private pending_hidden_at: number | null = null;
 	private before_quit = false;
 	private disposed = false;
+	/** 本次卸载是不是「重新加载 Obsidian」触发的（由重载命令标记） */
+	private reload_requested = false;
+	private reload_reset_timer: number | null = null;
 	private close_cleanup: (() => void) | null = null;
 	private dom_cleanup: Array<() => void> = [];
+
+	/**
+	 * 标记下一次卸载来自 Obsidian 的「重新加载 Obsidian」命令。
+	 * 重载和关闭窗口都会触发 beforeunload；重载时放行卸载，关闭时才隐藏到托盘。
+	 */
+	mark_reload_requested(): void {
+		if (this.disposed) return;
+		this.reload_requested = true;
+		if (this.reload_reset_timer !== null) window.clearTimeout(this.reload_reset_timer);
+		this.reload_reset_timer = window.setTimeout(() => {
+			this.reload_reset_timer = null;
+			this.reload_requested = false;
+		}, 2000);
+	}
+
+	private clear_reload_requested(): void {
+		if (this.reload_reset_timer !== null) window.clearTimeout(this.reload_reset_timer);
+		this.reload_reset_timer = null;
+		this.reload_requested = false;
+	}
 
 	private readonly app_before_quit = (): void => {
 		this.before_quit = true;
 		this.clear_close_interceptor();
 	};
 
+	private readonly handle_pagehide = (): void => {
+		this.dispose();
+	};
+
 	private readonly on_before_unload = (event: BeforeUnloadEvent): void => {
 		if (this.before_quit || !this.close_to_tray || this.disposed) return;
+		if (this.reload_requested) {
+			this.clear_reload_requested();
+			return;
+		}
 		event.preventDefault();
 		event.stopImmediatePropagation();
 		(event as unknown as { returnValue: boolean }).returnValue = false;
 		this.hide_current();
 	};
 
+	/** 主进程 close 事件的 preventDefault 经 @electron/remote 传不回主进程，保留作信号与兜底 */
 	private readonly on_window_close = (event: unknown): void => {
 		if (this.before_quit || !this.close_to_tray || this.disposed) return;
+		if (this.reload_requested) return;
 		try {
 			(event as ElectronEvent).preventDefault();
 		} catch {
@@ -104,10 +137,12 @@ export class WindowManager {
 		window.addEventListener("focus", on_focus);
 		window.addEventListener("blur", on_blur);
 		document.addEventListener("visibilitychange", on_visibility);
+		window.addEventListener("pagehide", this.handle_pagehide);
 		this.dom_cleanup = [
 			() => window.removeEventListener("focus", on_focus),
 			() => window.removeEventListener("blur", on_blur),
 			() => document.removeEventListener("visibilitychange", on_visibility),
+			() => window.removeEventListener("pagehide", this.handle_pagehide),
 		];
 		try {
 			this.remote.app.on("before-quit", this.app_before_quit as unknown as ElectronEventHandler);
@@ -122,6 +157,7 @@ export class WindowManager {
 		this.disposed = true;
 		for (const cleanup of this.dom_cleanup) cleanup();
 		this.dom_cleanup = [];
+		this.clear_reload_requested();
 		this.clear_close_interceptor();
 		try {
 			this.remote.app.removeListener(

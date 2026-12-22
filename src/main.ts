@@ -9,12 +9,18 @@ import { TrayForOneSettingTab } from "./settings_tab";
 import type { OpenVaultOption, SharedSettings, VaultSettings } from "./types";
 import { WindowManager } from "./window_manager";
 
+interface ReloadCommand {
+	callback?: (...args: unknown[]) => unknown;
+}
+
 export default class TrayForOnePlugin extends Plugin {
 	private coordinator: Coordinator | null = null;
 	private window_manager: WindowManager | null = null;
 	private electron_module: ElectronModule | null = null;
 	private shared_settings_base_dir = "";
 	private vault_settings: VaultSettings = { ...DEFAULT_VAULT_SETTINGS };
+	private reload_command: ReloadCommand | null = null;
+	private reload_command_original: ((...args: unknown[]) => unknown) | null = null;
 
 	async onload(): Promise<void> {
 		this.vault_settings = sanitize_vault_settings(await this.loadData());
@@ -61,12 +67,44 @@ export default class TrayForOnePlugin extends Plugin {
 		});
 		this.window_manager = window_manager;
 		this.coordinator = coordinator;
+		this.patch_reload_command();
 		this.addSettingTab(new TrayForOneSettingTab(this.app, this));
 		coordinator.apply_vault_settings(this.vault_settings);
 		coordinator.start();
 	}
 
+	/**
+	 * 给 Obsidian 的「重新加载 Obsidian」命令加一个前置标记。
+	 *
+	 * `app:reload` 走 `window.location.reload()`，与关闭窗口一样会触发 beforeunload；
+	 * 关闭到托盘只应拦后者，所以先让 WindowManager 知道这一次卸载是重载。
+	 * 命令表在核心命令加载后才可用；找不到就不改，重载本身仍由 pagehide 清理托盘。
+	 */
+	private patch_reload_command(): void {
+		const registry = (this.app as unknown as {
+			commands?: { commands?: Record<string, ReloadCommand> };
+		}).commands?.commands;
+		const command = registry?.["app:reload"];
+		if (!command || typeof command.callback !== "function") return;
+		const original = command.callback;
+		this.reload_command = command;
+		this.reload_command_original = original;
+		command.callback = (...args: unknown[]): unknown => {
+			this.window_manager?.mark_reload_requested();
+			return original.apply(command, args);
+		};
+	}
+
+	private restore_reload_command(): void {
+		if (this.reload_command && this.reload_command_original) {
+			this.reload_command.callback = this.reload_command_original;
+		}
+		this.reload_command = null;
+		this.reload_command_original = null;
+	}
+
 	onunload(): void {
+		this.restore_reload_command();
 		this.coordinator?.dispose();
 		this.window_manager?.dispose();
 		this.coordinator = null;
