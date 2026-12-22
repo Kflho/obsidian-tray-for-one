@@ -1,0 +1,32 @@
+# Node
+node_modules/
+
+# 构建产物
+bin/
+outputs/
+main.js
+*.map
+
+# Obsidian 本机设置
+data.json
+deploy.local.json
+
+# 临时产物与开发草稿
+dev/temp/
+temp/
+logs/
+*.log
+
+# 本机配置 / 密钥
+local.json
+local.*.json
+!.env.example
+.env
+.env.*
+*.pem
+*.key
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store

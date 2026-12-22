@@ -1,0 +1,20 @@
+.tray-for-one-icon-preview {
+	width: 16px;
+	height: 16px;
+	vertical-align: middle;
+	margin-left: 8px;
+}
+
+.tray-for-one-icon-input {
+	display: none;
+}
+
+.tray-for-one-vault-name {
+	font-weight: 600;
+}
+
+.tray-for-one-vault-state {
+	margin-left: 8px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
