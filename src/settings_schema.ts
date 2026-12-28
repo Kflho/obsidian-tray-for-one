@@ -13,6 +13,11 @@ export const DEFAULT_SHARED_SETTINGS: SharedSettings = {
 	switchOnlyOpen: true,
 };
 
+// 旧版内置默认图标：共享设置曾把默认图标的 data URL 一起写进 settings.json，
+// 升级后仍保存这个值且未自定义图标的库回退到新的默认图标。
+export const LEGACY_DEFAULT_ICON_DATA_URL =
+	"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAABmJLR0QA/wD/AP+gvaeTAAADuUlEQVRYheWXbWiVZRjHf9fzPOd9OufZ1hptmYSrbR3QldvZOeppskwa0ssWsTDUZkkzKyfGNldHdBpBBIGmor0RQh+Coi8FBkOdqw9+kiD6YlRGbJ5Nh3s9zzlXH+YgYTs752zrQ/0/3XD/n+v63fd93RfPDf93yXw+7qy9vlWQYwrbuy/5v/xXAQ6EBspIGpcRfMANtQh0n/f/nmkcI5vk0Qp1ouZZBJ/LKwDLxOaTKJpxvKwA7NzBI6Br8ooNWj/NZYnfAKizawffWHSAt0KxemCvacGzB3PIKzZ4st2HCIB2t6+LlS8awL7AX76EcgqQuhYP95RbAKwKOqja4gLEZSb0OGjatZURgGeJIyqwouh+k3Cz5465Ta94bx+FbOgMxV5YcICO6sGAKq8ZBjzV4cMw75x35wibWr0AiMp70chw/oIBNDWpaZh6GnDUNLkpLrNm9AUec7KyygHgt+PxwwsGUPbHUAvwyLIig407PbP6RKChzYtpAcqL7cHrD8wbIBrpz8HQKMDmPV6cntT1VXCvyZoGF4BlIt3zBrDj5n6UopIKiwfXO+eyA7CxxYPLKyA83VUbC2YN0LFu4G6S7BWZWr2kebl8eQY1TW4AVOVI1gBGwjiI4Cvf4KSkcubCm03hZjfeXAHRSGd4MJwxQDQ8WApsM0yo3zV74c0md45Q/czULhiJ5P6MAewk+wBHoN6Fv8SczZZSwSY3TregIg1doVhF2gDta4f9qO4QgfDz7qySA3iWCqufcAGIKm1pA1hW/HUEX1nIyV0rs1v9tB7e4poeNqYF8OpmdSnsBqisS+/apdJPPZNTA+HHtAAm+kmK8ifAV0dvcfHsOJrMLvnIDaXvi3EAFLrSAjh1WeJjI/G1oB/acfS7Y6OcaR1m4NdExgDnTo4yMaqI6jfdvf4fZvKkbC0HgrHHEc4AxaYFtc+5iWzzzNmOAa79bHNy5zCaZDJhJB86erHgl5l8KRvR4T7/t7ZhVqrqiYRN8sLn43zQfJMr5yZTHkvChq/fGbnt0fdnSw4Z/BV3BYdWqySPAzUAhfeZPLrDM2Ohfn96jJ6Px0C5arkSgWhP4a15AwBEUcMODW5HeRsoASgNWKzf6mFV0IEI/HbF5qPdwyRskiISOdS7/EKqmFm9C6KRq+74xNJdItoBUgBQuMKkutHN+c/GuNmfRNB3D13Kf3OuWPN6GUUj/Tn2pPkysAco/UfUXsuxPBLtEXtRAab1UpU6CpxDjSK0KepHNdzdl39tIWL/9/U3HvUgHxI1PxUAAAAASUVORK5CYII=";
+
 export const DEFAULT_VAULT_SETTINGS: VaultSettings = {
 	closeToTray: true,
 	hideTaskbarIcon: false,
@@ -52,10 +57,14 @@ export function sanitize_switch_vaults(value: unknown): SwitchVaultEntry[] {
 
 export function sanitize_shared_settings(value: unknown): SharedSettings {
 	const record = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
-	const icon =
+	const stored_icon =
 		typeof record.trayIconImage === "string" && record.trayIconImage.startsWith("data:image/")
 			? record.trayIconImage
 			: DEFAULT_SHARED_SETTINGS.trayIconImage;
+	const icon =
+		stored_icon === LEGACY_DEFAULT_ICON_DATA_URL
+			? DEFAULT_SHARED_SETTINGS.trayIconImage
+			: stored_icon;
 	return {
 		enableTrayIcon: read_boolean(record.enableTrayIcon, DEFAULT_SHARED_SETTINGS.enableTrayIcon),
 		trayIconImage: icon,

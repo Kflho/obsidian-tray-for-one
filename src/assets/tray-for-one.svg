@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <!-- Tray for One default icon: original Obsidian outline extreme anchors (top/right/bottom/left), connected by quadratic curves. Personal use only. -->
-  <path d="M 16.48,3.00 Q 10.11,11.35 5.90,20.96 Q 12.54,25.84 20.15,29.00 Q 23.66,24.67 26.05,19.64 Q 22.26,10.75 16.48,3.00 Z" fill="#FFFFFF" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- Tray for One default icon: original simplified Obsidian outline (top/right/bottom/left extreme anchors, quadratic curves) with obsidian fracture veins. Inner veins merge the two central anchors into one midpoint and connect it to the four original seam endpoints with quadratic curves. Personal use only. -->
+  <path d="M 16.48,3.00 Q 10.11,11.35 5.90,20.96 Q 12.54,25.84 20.15,29.00 Q 23.66,24.67 26.05,19.64 Q 22.26,10.75 16.48,3.00 Z" fill="#BA9FF2" stroke="#7C3AED" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M 18.71,6.15 Q 15.60,11.70 15.30,18.50 Q 11.60,16.20 9.31,14.02 M 15.30,18.50 Q 21.10,20.40 23.38,24.50 M 15.30,18.50 Q 16.50,22.30 14.94,26.58" fill="none" stroke="#7C3AED" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
 </svg>

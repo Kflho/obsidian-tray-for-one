@@ -8,6 +8,7 @@ export interface TrayControllerOptions {
 	on_show_all: () => void;
 	on_hide_all: () => void;
 	on_activate: (window_id: number) => void;
+	on_open_vault: (vault_path: string) => void;
 	on_quit_vault: (window_id: number) => void;
 	on_relaunch: () => void;
 	on_quit: () => void;
@@ -45,6 +46,10 @@ export class TrayController {
 		if (item.action === "activate" && item.targetWindowId !== undefined) {
 			const target_id = item.targetWindowId;
 			option.click = () => this.options.on_activate(target_id);
+		}
+		if (item.action === "open_vault" && item.targetVaultPath !== undefined) {
+			const target_path = item.targetVaultPath;
+			option.click = () => this.options.on_open_vault(target_path);
 		}
 		if (item.action === "quit_vault" && item.targetWindowId !== undefined) {
 			const target_id = item.targetWindowId;

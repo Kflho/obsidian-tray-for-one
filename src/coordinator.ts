@@ -27,6 +27,11 @@ const RECONCILE_INTERVAL_MS = 3000;
 const RECONCILE_AFTER_BYE_MS = 120;
 const PENDING_OPEN_TIMEOUT_MS = 4000;
 
+function basename_of_vault_path(vault_path: string): string {
+	const parts = vault_path.split(/[\\/]+/).filter((part) => part.length > 0);
+	return parts[parts.length - 1] ?? vault_path;
+}
+
 export interface CoordinatorOptions {
 	remote: ElectronRemote;
 	ipc: ElectronIpcRenderer;
@@ -98,6 +103,7 @@ export class Coordinator {
 			on_show_all: () => this.show_all_windows(),
 			on_hide_all: () => this.hide_all_windows(),
 			on_activate: (window_id) => this.switch_to_window_from_current(window_id),
+			on_open_vault: (vault_path) => this.open_vault_from_menu(vault_path),
 			on_quit_vault: (window_id) => this.quit_vault_peer(window_id),
 			on_relaunch: () => this.relaunch_app(),
 			on_quit: () => this.quit_app(),
@@ -316,7 +322,7 @@ export class Coordinator {
 			return;
 		}
 		const peers = this.live_peer_states();
-		const model = build_tray_menu_model(peers);
+		const model = build_tray_menu_model(peers, this.shared_settings.switchVaults);
 		const tooltip = format_tooltip(this.shared_settings.trayIconTooltip, peers);
 		this.tray.render(model, tooltip, this.shared_settings.trayIconImage, this.shared_settings.enableTrayIcon);
 	}
@@ -452,6 +458,31 @@ export class Coordinator {
 	}
 
 	private open_switch_target(vault_path: string, vault_name: string, source: PeerState | null): void {
+		const switch_action =
+			source === null
+				? null
+				: { source_window_id: source.windowId, layout: this.capture_switch_layout(source) };
+		this.open_vault_window(vault_path, vault_name, switch_action);
+	}
+
+	private open_vault_from_menu(vault_path: string): void {
+		if (this.disposed) return;
+		const peers = this.live_peer_states();
+		const existing = peers.find((peer) => peer.vaultPath === vault_path);
+		if (existing !== undefined) {
+			this.activate_peer(existing.windowId);
+			return;
+		}
+		const configured = this.shared_settings.switchVaults.find((entry) => entry.path === vault_path);
+		const vault_name = configured?.name ?? basename_of_vault_path(vault_path);
+		this.open_vault_window(vault_path, vault_name, null);
+	}
+
+	private open_vault_window(
+		vault_path: string,
+		vault_name: string,
+		switch_action: { source_window_id: number; layout: SwitchLayoutState } | null,
+	): void {
 		let opened = false;
 		try {
 			opened = this.ipc.sendSync("vault-open", vault_path, false) === true;
@@ -459,14 +490,10 @@ export class Coordinator {
 			opened = false;
 		}
 		if (!opened) {
-			this.notify(`无法打开库：${vault_name}`);
+			this.notify(`无法打开库：${vault_name}。请确认库目录仍然存在且可访问。`);
 			return;
 		}
 		this.clear_pending_open();
-		const switch_action =
-			source === null
-				? null
-				: { source_window_id: source.windowId, layout: this.capture_switch_layout(source) };
 		const path = vault_path;
 		const timer = window.setTimeout(() => {
 			if (this.pending_open?.path === path) this.pending_open = null;
